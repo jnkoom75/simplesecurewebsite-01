@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login Demo</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <div class="card">
+      <div class="logo">🔐</div>
+      <h1>Welcome back</h1>
+      <p class="subtitle">Sign in with your credentials</p>
+
+      <form id="loginForm" autocomplete="on">
+        <label>
+          <span>Username</span>
+          <input name="username" id="username" type="text" autocomplete="username" required />
+        </label>
+
+        <label>
+          <span>Password</span>
+          <input name="password" id="password" type="password" autocomplete="current-password" required />
+        </label>
+
+        <button type="submit" id="submitBtn">Sign in</button>
+
+        <div id="message" role="status" aria-live="polite"></div>
+      </form>
+
+      <div class="hint">Demo accounts: <code>alice / Password123!</code></div>
+    </div>
+  </main>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const msg = document.getElementById('message');
+    const btn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.textContent = '';
+      btn.disabled = true;
+
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      // Minimal client-side validation
+      if (!username || !password) {
+        msg.textContent = 'Please enter both username and password.';
+        btn.disabled = false;
+        return;
+      }
+
+      try {
+        const resp = await fetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        const result = await resp.json();
+
+        if (resp.ok) {
+          // Example result contains a message and user info (no password)
+          msg.textContent = `Success — welcome ${result.user.displayName || result.user.username}!`;
+          msg.style.color = 'green';
+          // Replace UI after login (demo): show returned payload
+          document.body.innerHTML = `
+            <main class="container">
+              <div class="card">
+                <h1>You're logged in</h1>
+                <p>Hello, <strong>${result.user.displayName || result.user.username}</strong></p>
+                <pre>${JSON.stringify(result.user, null, 2)}</pre>
+                <a href="/">Sign out (reload)</a>
+              </div>
+            </main>
+          `;
+        } else {
+          msg.textContent = result.error || 'Login failed';
+          msg.style.color = 'crimson';
+          btn.disabled = false;
+        }
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Network error — try again.';
+        msg.style.color = 'crimson';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
